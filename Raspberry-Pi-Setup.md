@@ -1,3 +1,5 @@
+<img src="https://github.com/Barqawiz/Trusty/blob/5adb1b84a14b54bab82de4fa9e5270a5e60cd825/images/pi_setup.png" alt="PI Setup" height="400px" />
+
 How to run Trusty on a Raspberry Pi. Everything after the initial SD card flash runs on the Pi itself, so you can drive it from any computer or phone with an SSH client.
 
 ## What you need
