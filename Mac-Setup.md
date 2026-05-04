@@ -133,25 +133,7 @@ Hey Jarvis, open YouTube on the TV.
 
 On Mac the default wake phrase is **"Hey Jarvis"** (built-in openWakeWord), rebadged as "Hey Trusty" in the UI. Custom training is covered in [Wake Word](Wake-Word).
 
-## 9. Verify mic and speaker
-
-```bash
-# Mic: peak should be >2000 when you talk, ~0 means blocked or muted
-.venv/bin/python -c "
-import sounddevice as sd, numpy as np
-print('Speak for 3 s...')
-rec = sd.rec(int(3*16000), samplerate=16000, channels=1, dtype='int16'); sd.wait()
-print('peak amplitude:', int(np.abs(rec).max()))
-"
-
-# Speaker: plays a short Kokoro sample through the default output
-set -a && . ./.env && set +a
-.venv/bin/python -c "from voice.tts_kokoro import speak; speak('Trusty audio test.')"
-```
-
-Both follow whatever device is selected in System Settings, Sound.
-
-## 10. Smoke test (no voice needed)
+## 9. Smoke test (no voice needed)
 
 ```bash
 bash scripts/smoke_test.sh
