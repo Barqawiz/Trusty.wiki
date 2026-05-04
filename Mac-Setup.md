@@ -1,3 +1,5 @@
+<img src="https://github.com/Barqawiz/Trusty/blob/5adb1b84a14b54bab82de4fa9e5270a5e60cd825/images/mac_setup.png?raw=true" alt="Mac Setup" height="400px" />
+
 How to run Trusty on macOS (Apple Silicon or Intel). Tested on macOS 14 and 15 with Python 3.11+.
 
 ## What you need
