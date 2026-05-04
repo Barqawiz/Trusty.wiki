@@ -16,8 +16,7 @@ How to run Trusty on a Raspberry Pi. Everything after the initial SD card flash 
 **Optional**
 
 - HDMI display for the Eyes UI (a phone or tablet on the same Wi-Fi also works)
-- LG webOS TV on the same LAN (for TV control)
-- Roborock vacuum on the same LAN (for vacuum control)
+- A TV or a robot vacuum on the same LAN, for the assistant to control through Home Assistant
 - Hugging Face account with a read token and the Gemma licence accepted (needed once, to download the model weights)
 
 > Pi 4 with 4 GB works if you move Home Assistant and Music Assistant to another device on the LAN. Everything below assumes a single Pi 5 with 8 GB.
@@ -75,7 +74,7 @@ ssh <user>@<pi-host>.local
 ## 5. Clone Trusty on the Pi
 
 ```bash
-git clone https://github.com/<owner>/<repo>.git ~/trusty
+git clone https://github.com/Barqawiz/Trusty-Private.git ~/trusty
 cd ~/trusty
 ```
 
@@ -94,14 +93,14 @@ cp .env.example .env
 nano .env
 ```
 
-Set at least these values:
+Set at least these values. On the Pi, **Q4_K_M** is the recommended Gemma quant (about 2.8 GB on disk, noticeably faster than Q6_K with a small quality drop):
 
 ```env
 TRUSTY_HOME=/home/<user>/trusty
 HF_TOKEN=<your Hugging Face token>
 
-GEMMA_QUANT=Q6_K
-GEMMA_MODEL_PATH=${TRUSTY_HOME}/models/gemma/gemma-4-e2b-it-q6_k.gguf
+GEMMA_QUANT=Q4_K_M
+GEMMA_MODEL_PATH=${TRUSTY_HOME}/models/gemma/gemma-4-e2b-it-q4_k_m.gguf
 
 STT_BACKEND=moonshine
 MOONSHINE_MODEL=base
@@ -113,22 +112,34 @@ HF_HUB_DISABLE_TELEMETRY=1
 
 HA_URL=http://localhost:8123
 HA_TOKEN=
-LG_TV_ENTITY_ID=media_player.lg_webos_tv
 ```
 
-Leave `HA_TOKEN` empty for now. You will fill it in after step 10.
+Leave `HA_TOKEN` empty for now. You will fill it in after step 10 if you are wiring up smart-home control.
 
-## 8. Download model weights (about 5 GB)
+## 8. Download model weights (about 3.8 GB with Q4_K_M)
 
 ```bash
 bash scripts/download_models.sh
 ```
 
-Idempotent. Pulls Gemma (the quant you chose), Whisper, Kokoro, openWakeWord, and Moonshine. Once the downloads finish, Trusty never calls Hugging Face again at runtime.
+Idempotent. With `GEMMA_QUANT=Q4_K_M` the script pulls:
+
+| File | Size |
+|---|---|
+| Gemma 4 E2B IT Q4_K_M GGUF | 2.8 GB |
+| Whisper `base.en` + `small.en` | 0.6 GB |
+| Kokoro TTS (model + voices) | 0.1 GB |
+| Moonshine ONNX (`base`) | 0.2 GB |
+| openWakeWord pretrained models | small |
+| **Total** | **about 3.8 GB** |
+
+Once the downloads finish, Trusty never calls Hugging Face again at runtime (the `HF_HUB_OFFLINE` flags in `.env` enforce that).
+
+> Prefer maximum quality? Set `GEMMA_QUANT=Q6_K` (3.9 GB) or `Q8_0` (4.6 GB) instead. Total download grows by about the same amount.
 
 ## 9. Docker stack
 
-On the Pi, Home Assistant and Music Assistant need `network_mode: host` so they can see the LG TV over UPnP. Edit `docker-compose.yml`:
+On the Pi, Home Assistant and Music Assistant need `network_mode: host` so they can discover devices on the LAN over UPnP. Edit `docker-compose.yml`:
 
 ```yaml
 homeassistant:
@@ -158,18 +169,25 @@ docker compose ps
 
 `restart: unless-stopped` keeps the containers alive across reboots.
 
-## 10. Pair the LG TV and grab a token (optional but usual)
+## 10. Connect a TV or vacuum through Home Assistant (optional)
+
+Skip this step if you only want the Q&A, weather, and web-search features.
 
 Open `http://<pi-host>.local:8123` in a browser.
 
 1. Create the admin account.
-2. Settings, Devices and Services, Add Integration, **LG webOS Smart TV**.
-3. Accept the permission prompt on the TV remote.
-4. Click your username at the bottom left. Scroll to **Long-Lived Access Tokens**. Create one called `trusty`. Copy the value.
-5. Paste it into `.env` as `HA_TOKEN`.
-6. In Developer Tools, States, confirm the TV entity id and update `LG_TV_ENTITY_ID` in `.env` if it differs.
+2. Settings, Devices and Services, Add Integration. Pick the integration for your device (for example **LG webOS Smart TV**, **Samsung Smart TV**, **Roborock**, **Xiaomi Miio**). Follow the integration's prompts.
+3. Click your username at the bottom left. Scroll to **Long-Lived Access Tokens**. Create one called `trusty`. Copy the value.
+4. Paste it into `.env` as `HA_TOKEN`.
+5. In Developer Tools, States, find the entity id for each device you paired (for example `media_player.your_tv` or `vacuum.your_vacuum`) and add the relevant lines to `.env`:
 
-Full walk-through: [TV Setup](TV-Setup).
+```env
+# add whichever you paired
+LG_TV_ENTITY_ID=media_player.<your_tv_entity>
+VACUUM_ENTITY_ID=vacuum.<your_vacuum_entity>
+```
+
+Full walk-through for the TV integration: [TV Setup](TV-Setup).
 
 ## 11. Start Trusty
 
@@ -233,24 +251,25 @@ The last one must be blocked.
 
 | Component | Resident RAM |
 |---|---|
-| llama-server with Gemma Q6_K | 3.7 GB |
-| Whisper or Moonshine | 0.1 to 0.5 GB |
+| llama-server with Gemma Q4_K_M | 2.9 GB |
+| Moonshine (or Whisper) | 0.1 to 0.5 GB |
 | Kokoro TTS | 0.2 GB |
 | FastAPI + tools | 0.3 GB |
 | Docker stack (HA, MA, SearXNG) | 0.6 GB |
-| **Total** | **around 5.5 GB** |
+| **Total** | **around 4.3 GB** |
 
-If you are close to the limit, see the "Memory tips for low RAM devices" table in the README.
+If you pick Q6_K instead, add about 1 GB. If you are still close to the limit, see the "Memory tips for low RAM devices" table in the README.
 
 ## Troubleshooting
 
 | Symptom | Fix |
 |---|---|
 | Port 8090 already in use | `pkill -f uvicorn`, then re-run `boot.sh`. |
-| First reply takes about 2 minutes | Cold prompt cache. Later replies on Q6_K land in 50 to 90 seconds. |
+| First reply takes about 2 minutes | Cold prompt cache. Later replies on Q4_K_M land in 30 to 60 seconds, Q6_K in 50 to 90 seconds. |
 | Pi throttles (temperature above 85 °C) | Add active cooling. Check with `vcgencmd measure_temp`. |
 | USB mic not detected | `arecord -l`, then pin the card in `.env` with `SOUNDDEVICE_INPUT=<index>`. |
 | Whisper transcribes garbage | Wrong input device or low gain. Test with `arecord -d 3 /tmp/test.wav && aplay /tmp/test.wav`. |
-| LG TV missing in HA | Confirm HA is running with `network_mode: host` and the TV is on the same VLAN. |
+| Paired device missing in HA | Confirm HA is running with `network_mode: host` and the device is on the same VLAN as the Pi. |
 | 500 on every `/chat` | Check `tmux attach -t trusty`. Usually `LLAMA_BASE_URL` is wrong or `llama-server` crashed. |
 | `Gemma download failed` | `HF_TOKEN` is wrong, or you have not accepted the Gemma licence on Hugging Face. |
+
