@@ -1,6 +1,7 @@
-# Trusty 3.5" SPI LCD
+# Trusty 3.5 SPI LCD
 
 Display: **Lcdwiki MHS-3.5inch RPi Display** (ILI9486 + XPT2046 touch).
+
 Native panel: 320 × 480 portrait. SSH to the Pi as `trusty@trusty.local`.
 
 ---
@@ -37,7 +38,7 @@ It auto-starts at boot. The launcher is at `/home/trusty/start_eyes_lcd.sh`.
 
 The `music` tool needs at least one Music Assistant browser tab acting as a player. Two ways:
 
-### Easiest — open MA on your phone or Mac
+### Easiest: open MA on your phone or Mac
 
 ```
 http://trusty.local:8095
@@ -45,7 +46,7 @@ http://trusty.local:8095
 
 First time: *Settings → Players → Add player → Web player*. Then leave that tab open. The tab is the audio output. Works from any device on the LAN. Trusty's eyes keep showing on the LCD; music plays out of the device with the MA tab open.
 
-### Pi-only — run a second chromium that holds the MA tab in the background
+### Pi-only: run a second chromium that holds the MA tab in the background
 
 If you want everything on the Pi without involving another device, launch a second chromium against MA. Use a different `--user-data-dir` so it doesn't fight the kiosk for state:
 
