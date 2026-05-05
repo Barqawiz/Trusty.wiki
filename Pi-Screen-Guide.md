@@ -4,23 +4,43 @@ Display: **Lcdwiki MHS-3.5inch RPi Display** (ILI9486 + XPT2046 touch).
 
 Native panel: 320 × 480 portrait. SSH to the Pi as `trusty@trusty.local`.
 
+## Two Eyes UIs
+
+| URL | Layout | When |
+|---|---|---|
+| `/eyes/` | Eyes side-by-side, caption underneath ( `._.` ) | Mac browser, external HDMI / TV, anything ≥ landscape |
+| `/eyes_pi/` | Eyes stacked top + bottom on the left, vertical caption rail on the right (landscape face rotated 90° left) | The Pi's 3.5" portrait LCD |
+
+The Pi kiosk loads `/eyes_pi/`. Open `http://trusty.local:8090/eyes_pi/` from any browser to preview the LCD layout, or `http://trusty.local:8090/eyes/` for the default landscape look. Both connect to the same WebSocket, react to the same state.
+
 ---
 
-## 1. Start the runner (the FastAPI orchestrator)
+## 1. Start everything from a cold boot
+
+Three tmux sessions, one per process. The Eyes kiosk on the LCD auto-starts via systemd, so you don't launch chromium yourself.
 
 ```bash
 ssh trusty@trusty.local
-tmux new -As trusty 'cd ~/trusty && bash scripts/run_trusty.sh'
-# Detach and leave running:  Ctrl-b, then d
+
+# (1) Model server — llama.cpp
+tmux new -dAs llama  'cd ~/trusty && bash scripts/run_llama_server.sh'
+
+# (2) Trusty FastAPI orchestrator (the runner) — serves /eyes/, /eyes_pi/, /admin/, /chat
+tmux new -dAs trusty 'cd ~/trusty && bash scripts/run_trusty.sh'
+
+# (3) Voice loop — wake word + STT + TTS
+tmux new -dAs voice  'cd ~/trusty && bash scripts/run_voice.sh'
 ```
 
-Listens on `:8090`. Serves `/eyes/`, `/admin/`, `/chat`. Re-attach later with `tmux a -t trusty`. Same pattern for the model server (`run_llama_server.sh`, session `llama`) and the voice loop (`run_voice.sh`, session `voice`) — open one tmux session each.
+Re-attach to any session later with `tmux a -t <name>`. Detach without killing: `Ctrl-b`, then `d`. To check what's already running: `tmux ls`.
+
+The Eyes kiosk on the LCD comes up automatically after the FastAPI server is reachable on `:8090`. If it doesn't, see step 2.
 
 ---
 
 ## 2. Make the browser visible on the LCD (the Eyes kiosk)
 
-The kiosk is a systemd service. It launches chromium against `http://127.0.0.1:8090/eyes/` as a Wayland client of the existing labwc session, so the browser fills the LCD.
+The kiosk is a systemd service. It launches chromium against `http://127.0.0.1:8090/eyes_pi/` (the portrait variant) as a Wayland client of the existing labwc session, so the browser fills the LCD.
 
 ```bash
 sudo systemctl start trusty-eyes      # show it now
@@ -31,6 +51,31 @@ journalctl -u trusty-eyes -f          # tail logs while it runs
 ```
 
 It auto-starts at boot. The launcher is at `/home/trusty/start_eyes_lcd.sh`.
+
+### Deploy UI changes from Mac and hard-refresh the kiosk
+
+Use this any time you edit `ui/eyes_pi/` (or `ui/eyes/`) on Mac and want it on the LCD instantly:
+
+```bash
+# 1. rsync the folder up
+sshpass -p 'ahmad@1010' rsync -av \
+  /Users/ahmad/Work/Projects/Trusty/ui/eyes_pi/ \
+  trusty@trusty.local:/home/trusty/trusty/ui/eyes_pi/
+
+# 2. kill chromium, wipe its cache, restart the kiosk
+sshpass -p 'ahmad@1010' ssh trusty@trusty.local '
+  echo "ahmad@1010" | sudo -S systemctl stop trusty-eyes.service
+  pkill -9 chromium 2>/dev/null
+  rm -rf ~/.cache/chromium \
+         ~/.config/chromium/Default/Cache \
+         ~/.config/chromium/Default/"Code Cache" \
+         ~/.config/chromium/Default/"Service Worker" \
+         ~/.config/chromium/ShaderCache
+  echo "ahmad@1010" | sudo -S systemctl start trusty-eyes.service
+'
+```
+
+Without `sshpass` (if you've added your Mac's SSH key to the Pi), drop the `sshpass -p '…'` prefix and the `echo "…" | sudo -S` becomes a plain `sudo`.
 
 ---
 
