@@ -1,5 +1,3 @@
-# Trusty Wiki
-
 Welcome. This wiki is the operator's manual for Trusty. The privacy-first local voice assistant powered by Gemma.
 
 ## Wake phrase
