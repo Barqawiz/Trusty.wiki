@@ -2,6 +2,26 @@
 
 How to run Trusty on macOS (Apple Silicon or Intel). Tested on macOS 14 and 15 with Python 3.11+.
 
+# Direct Download
+
+[![Download Trusty for macOS](https://img.shields.io/badge/Download-Trusty.dmg%20(4.2%20GB)-0a66c2?style=for-the-badge&logo=apple&logoColor=white)](https://sourceforge.net/projects/trusty/files/Trusty/v0.1.0/Trusty.dmg/download)
+
+Open the DMG and drag **Trusty.app** into **Applications**.
+
+Because Trusty is not signed with an Apple Developer ID, on first launch macOS Gatekeeper will say *"Trusty Not Opened, Apple could not verify…"*. 
+
+To unblock, run once in Terminal:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/Trusty.app
+```
+
+Then double-click **Trusty.app** as normal.
+
+> Prefer the UI? Click **Done** on the warning, open **System Settings → Privacy & Security**, scroll to **Security**, click **Open Anyway** next to Trusty, then re-launch.
+
+# Github Setup
+
 ## What you need
 
 **Required**
