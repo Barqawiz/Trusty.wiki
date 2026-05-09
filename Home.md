@@ -9,12 +9,12 @@ Welcome. This wiki is the operator's manual for Trusty. The privacy-first local 
 | Service | URL |
 |---|---|
 | Trusty API + Eyes + Admin | `http://<host>:8090` |
-| llama-server (Gemma 4 E2B) | `http://127.0.0.1:8080` |
+| llama-server (Gemma 4 E2B) | `http://<host>:8080` |
 | Home Assistant | `http://<host>:8123` |
 | Music Assistant | `http://<host>:8095` |
 | SearXNG | `http://<host>:8088` |
 
-Replace `<host>` with `localhost` on Mac or `raspberrypi.local` on the Pi.
+Replace `<host>` with `localhost` on Mac or Raspberry IP to connect remotely.
 
 ## Privacy quick reference
 
