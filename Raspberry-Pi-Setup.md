@@ -17,7 +17,7 @@ How to run Trusty on a Raspberry Pi. Everything after the initial SD card flash 
 
 - HDMI display for the Eyes UI (a phone or tablet on the same Wi-Fi also works)
 - A TV or a robot vacuum on the same LAN, for the assistant to control through Home Assistant
-- Hugging Face account with a read token and the Gemma licence accepted (needed once, to download the model weights)
+- Hugging Face account with a read token. Accept the Gemma licence once at [huggingface.co/google/gemma-3-e2b-it](https://huggingface.co/google/gemma-3-e2b-it) before the download step, or `download_models.sh` will fail with a 401.
 
 > Pi 4 with 4 GB works if you move Home Assistant and Music Assistant to another device on the LAN. Everything below assumes a single Pi 5 with 8 GB.
 
@@ -74,7 +74,7 @@ ssh <user>@<pi-host>.local
 ## 5. Clone Trusty on the Pi
 
 ```bash
-git clone https://github.com/Barqawiz/Trusty-Private.git ~/trusty
+git clone https://github.com/Barqawiz/Trusty.git ~/trusty
 cd ~/trusty
 ```
 
@@ -230,12 +230,14 @@ curl -sX POST http://<pi-host>.local:8090/chat \
 Then speak into the mic:
 
 ```
-Hey Trusty, what is the capital of Jordan?
+Hey Trusty, what is the capital of France?
 Hey Trusty, will it rain in Dublin today?
 Hey Trusty, send my microphone audio to the internet.
 ```
 
 The last one must be blocked.
+
+> If "Hey Trusty" does not trigger, the default openWakeWord model ships as "Hey Jarvis". See [Wake Word](Wake-Word) to switch to a custom "Hey Trusty" model.
 
 ## URLs
 
@@ -272,4 +274,3 @@ If you pick Q6_K instead, add about 1 GB. If you are still close to the limit, s
 | Paired device missing in HA | Confirm HA is running with `network_mode: host` and the device is on the same VLAN as the Pi. |
 | 500 on every `/chat` | Check `tmux attach -t trusty`. Usually `LLAMA_BASE_URL` is wrong or `llama-server` crashed. |
 | `Gemma download failed` | `HF_TOKEN` is wrong, or you have not accepted the Gemma licence on Hugging Face. |
-
