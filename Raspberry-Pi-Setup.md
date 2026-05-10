@@ -17,7 +17,7 @@ How to run Trusty on a Raspberry Pi. Everything after the initial SD card flash 
 
 - HDMI display for the Eyes UI (a phone or tablet on the same Wi-Fi also works)
 - A TV or a robot vacuum on the same LAN, for the assistant to control through Home Assistant
-- Hugging Face account with a read token. Accept the Gemma licence once at [huggingface.co/google/gemma-3-e2b-it](https://huggingface.co/google/gemma-3-e2b-it) before the download step, or `download_models.sh` will fail with a 401.
+- Hugging Face account with a read token. Accept the Gemma licence once at [huggingface.co/google/gemma-4-E2B-it](https://huggingface.co/google/gemma-4-E2B-it) before the download step, or `download_models.sh` will fail with a 401.
 
 > Pi 4 with 4 GB works if you move Home Assistant and Music Assistant to another device on the LAN. Everything below assumes a single Pi 5 with 8 GB.
 
@@ -93,7 +93,7 @@ cp .env.example .env
 nano .env
 ```
 
-Set at least these values. On the Pi, **Q4_K_M** is the recommended Gemma quant (about 2.8 GB on disk, noticeably faster than Q6_K with a small quality drop):
+Set at least these values. On the Pi, **Q4_K_M** is the recommended Gemma quant (about 2.9 GB on disk, noticeably faster than Q6_K with a small quality drop):
 
 ```env
 TRUSTY_HOME=/home/<user>/trusty
@@ -116,7 +116,7 @@ HA_TOKEN=
 
 Leave `HA_TOKEN` empty for now. You will fill it in after step 10 if you are wiring up smart-home control.
 
-## 8. Download model weights (about 3.8 GB with Q4_K_M)
+## 8. Download model weights (about 3.9 GB with Q4_K_M)
 
 ```bash
 bash scripts/download_models.sh
@@ -126,16 +126,16 @@ Idempotent. With `GEMMA_QUANT=Q4_K_M` the script pulls:
 
 | File | Size |
 |---|---|
-| Gemma 4 E2B IT Q4_K_M GGUF | 2.8 GB |
+| Gemma 4 E2B IT Q4_K_M GGUF | 2.9 GB |
 | Whisper `base.en` + `small.en` | 0.6 GB |
 | Kokoro TTS (model + voices) | 0.1 GB |
 | Moonshine ONNX (`base`) | 0.2 GB |
 | openWakeWord pretrained models | small |
-| **Total** | **about 3.8 GB** |
+| **Total** | **about 3.9 GB** |
 
 Once the downloads finish, Trusty never calls Hugging Face again at runtime (the `HF_HUB_OFFLINE` flags in `.env` enforce that).
 
-> Prefer maximum quality? Set `GEMMA_QUANT=Q6_K` (3.9 GB) or `Q8_0` (4.6 GB) instead. Total download grows by about the same amount.
+> Prefer maximum quality? Set `GEMMA_QUANT=Q6_K` (4.2 GB) or `Q8_0` (4.8 GB) instead. Total download grows by about the same amount.
 
 ## 9. Docker stack
 
@@ -260,7 +260,7 @@ The last one must be blocked.
 | Docker stack (HA, MA, SearXNG) | 0.6 GB |
 | **Total** | **around 4.3 GB** |
 
-If you pick Q6_K instead, add about 1 GB. If you are still close to the limit, see the "Memory tips for low RAM devices" table in the README.
+If you pick Q6_K instead, add about 1.3 GB. If you are still close to the limit, see the "Memory tips for low RAM devices" table in the README.
 
 ## Troubleshooting
 
