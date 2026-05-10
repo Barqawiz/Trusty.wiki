@@ -205,3 +205,4 @@ Or just Ctrl-C the three terminals and leave Docker running.
 | Voice loop cuts you off mid-sentence | Lower `silence_rms` in `voice/audio_capture.py`. |
 | `Missing app/source argument` on TV commands | No LG TV paired in HA. Check `Developer Tools > States` for `media_player.lg_webos_tv`. |
 | Authorization error on TV commands | `HA_TOKEN` is missing, wrong, or expired. Generate a fresh one and restart `run_trusty.sh`. |
+|Direct DMG download link | https://sourceforge.net/projects/trusty/files/Trusty/v0.2.0/Trusty.dmg/download |
