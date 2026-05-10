@@ -4,7 +4,7 @@ How to run Trusty on macOS (Apple Silicon or Intel). Tested on macOS 14 and 15 w
 
 # Direct Download
 
-[![Download Trusty for macOS](https://img.shields.io/badge/Download-Trusty.dmg%20(4.2%20GB)-0a66c2?style=for-the-badge&logo=apple&logoColor=white)](https://sourceforge.net/projects/trusty/files/Trusty/v0.1.0/Trusty.dmg/download)
+[![Download Trusty for macOS](https://img.shields.io/badge/Download-Trusty.dmg%20(3.4%20GB)-0a66c2?style=for-the-badge&logo=apple&logoColor=white)](https://sourceforge.net/projects/trusty/files/latest/download)
 
 Open the DMG and drag **Trusty.app** into **Applications**.
 
