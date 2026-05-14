@@ -7,7 +7,7 @@ How to run Trusty on a desktop or server Linux box (Ubuntu 22.04+ tested derivat
 
 **Required**
 
-- A Linux box with at least **8 GB RAM** (Gemma 4 Q4_K_S needs ~3 GB resident; the rest of the stack ~1 GB)
+- A Linux box with at least **6 GB RAM** (Trusty-tuned Gemma Q4_K_S needs ~3.1 GB resident; the rest of the stack ~2.5 GB; see the memory budget below)
 - 10 GB free disk
 - USB or built-in microphone
 - Speaker (USB, 3.5 mm, or HDMI)
@@ -16,7 +16,7 @@ How to run Trusty on a desktop or server Linux box (Ubuntu 22.04+ tested derivat
 **Optional**
 
 - Roborock vacuum on the same LAN, for control through Home Assistant (see [Vacuum Setup](Vacuum-Setup))
-- Hugging Face account with a read token. Accept the Gemma licence once at [huggingface.co/google/gemma-4-E2B-it](https://huggingface.co/google/gemma-4-E2B-it) before the download step, or `download_models.sh` will fail with a 401.
+- Hugging Face token only if you opt into the un-tuned Gemma A/B (`GEMMA_VARIANT=untuned`). The default download uses the public Trusty-tuned model and needs no token.
 
 > Headless servers (no speakers / no mic) work too: skip the voice loop and drive Trusty over its HTTP `/chat` endpoint instead.
 
@@ -74,14 +74,14 @@ cp .env.example .env
 nano .env
 ```
 
-Set at least these values. On Linux desktops with 8+ GB RAM, **Q6_K** is the right Gemma quant (best quality with no real downside since you have the headroom). On smaller boxes or laptops on battery, fall back to **Q4_K_S** like the Pi default:
+Set at least these values. By default the script pulls the **Trusty-tuned Q4_K_S** Gemma (~3.1 GB, public, no token). To A/B against un-tuned Google Gemma, set `GEMMA_VARIANT=untuned` and `HF_TOKEN=hf_...` in `.env` before re-running the download script.
 
 ```env
 TRUSTY_HOME=/home/<user>/trusty
-HF_TOKEN=<your Hugging Face token>
 
-GEMMA_QUANT=Q6_K
-GEMMA_MODEL_PATH=${TRUSTY_HOME}/models/gemma/gemma-4-e2b-it-q6_k.gguf
+GEMMA_VARIANT=tuned
+GEMMA_QUANT=Q4_K_S
+GEMMA_MODEL_PATH=${TRUSTY_HOME}/models/gemma/trusty-gemma-4-e2b-tuned-q4_k_s.gguf
 
 STT_BACKEND=moonshine
 MOONSHINE_MODEL=base
@@ -96,22 +96,22 @@ HA_TOKEN=
 
 Leave `HA_TOKEN` empty for now. Fill it in after step 8 if you are wiring up Home Assistant control of a vacuum.
 
-## 6. Download model weights (about 5 GB with Q6_K, 3.9 GB with Q4_K_S)
+## 6. Download model weights (about 4.1 GB with the tuned Q4_K_S)
 
 ```bash
 bash scripts/download_models.sh
 ```
 
-Idempotent. With `GEMMA_QUANT=Q6_K` the script pulls:
+Idempotent. With `GEMMA_VARIANT=tuned` the script pulls:
 
 | File | Size |
 |---|---|
-| Gemma 4 E2B IT Q6_K GGUF | 4.2 GB |
+| Trusty-tuned Gemma 4 E2B IT Q4_K_S GGUF | 3.1 GB |
 | Whisper `base.en` + `small.en` | 0.6 GB |
 | Kokoro TTS (model + voices) | 0.1 GB |
 | Moonshine ONNX (`base`) | 0.2 GB |
 | openWakeWord pretrained models | small |
-| **Total** | **about 5 GB** |
+| **Total** | **about 4.1 GB** |
 
 Once the downloads finish, Trusty never calls Hugging Face again at runtime (the `HF_HUB_OFFLINE` flags in `.env` enforce that).
 
@@ -204,18 +204,18 @@ The last one must be blocked.
 
 Audio quality, routing accuracy, and turn latency on Linux desktop track the Mac numbers closely (Q6_K averages ~3–6 s per turn on a modern x86_64 CPU). On Pi 5, expect ~30–60 s per turn (see [Benchmarks](https://github.com/Barqawiz/Trusty/blob/main/BENCHMARKS.md)).
 
-## Memory budget on a Linux desktop with 8 GB
+## Memory budget on a Linux desktop with 6 GB
 
 | Component | Resident RAM |
 |---|---|
-| llama-server with Gemma Q6_K | 4.2 GB |
+| llama-server with Trusty-tuned Gemma Q4_K_S | 3.1 GB |
 | Moonshine (or Whisper) | 0.1 to 0.5 GB |
 | Kokoro TTS | 0.2 GB |
 | FastAPI + tools | 0.3 GB |
 | Docker stack (HA, MA, SearXNG) | 0.6 GB |
 | **Total** | **around 5.6 GB** |
 
-If you swap to `GEMMA_QUANT=Q4_K_S`, drop ~1.3 GB.
+If you opt into the un-tuned baseline (`GEMMA_VARIANT=untuned` + `GEMMA_QUANT=Q6_K`), add ~1.3 GB.
 
 ## Troubleshooting
 
