@@ -1,5 +1,6 @@
 <img src="https://github.com/Barqawiz/Trusty/blob/888448749a8cf7e9896d954f676808eeba09a0c3/images/pi_make.png" alt="PI Setup" height="400px" />
 
+
 How to run Trusty on a Raspberry Pi. Everything after the initial SD card flash runs on the Pi itself, so you can drive it from any computer or phone with an SSH client.
 
 ## What you need
@@ -17,7 +18,7 @@ How to run Trusty on a Raspberry Pi. Everything after the initial SD card flash 
 
 - HDMI display for the Eyes UI (a phone or tablet on the same Wi-Fi also works)
 - A TV or a robot vacuum on the same LAN, for the assistant to control through Home Assistant
-- Hugging Face account with a read token. Accept the Gemma licence once at [huggingface.co/google/gemma-4-E2B-it](https://huggingface.co/google/gemma-4-E2B-it) before the download step, or `download_models.sh` will fail with a 401.
+- Hugging Face token only if you opt into the un-tuned Gemma A/B (`GEMMA_VARIANT=untuned`). The default download uses the public Trusty-tuned model and needs no token.
 
 > Pi 4 with 4 GB works if you move Home Assistant and Music Assistant to another device on the LAN. Everything below assumes a single Pi 5 with 8 GB.
 
@@ -93,14 +94,14 @@ cp .env.example .env
 nano .env
 ```
 
-Set at least these values. On the Pi, **Q4_K_M** is the recommended Gemma quant (about 2.9 GB on disk, noticeably faster than Q6_K with a small quality drop):
+Set at least these values. By default the script pulls the **Trusty-tuned Q4_K_S** Gemma (~3.1 GB, public, no token):
 
 ```env
 TRUSTY_HOME=/home/<user>/trusty
-HF_TOKEN=<your Hugging Face token>
 
-GEMMA_QUANT=Q4_K_M
-GEMMA_MODEL_PATH=${TRUSTY_HOME}/models/gemma/gemma-4-e2b-it-q4_k_m.gguf
+GEMMA_VARIANT=tuned
+GEMMA_QUANT=Q4_K_S
+GEMMA_MODEL_PATH=${TRUSTY_HOME}/models/gemma/trusty-gemma-4-e2b-tuned-q4_k_s.gguf
 
 STT_BACKEND=moonshine
 MOONSHINE_MODEL=base
@@ -116,26 +117,26 @@ HA_TOKEN=
 
 Leave `HA_TOKEN` empty for now. You will fill it in after step 10 if you are wiring up smart-home control.
 
-## 8. Download model weights (about 3.9 GB with Q4_K_M)
+## 8. Download model weights (about 4.1 GB with the tuned Q4_K_S)
 
 ```bash
 bash scripts/download_models.sh
 ```
 
-Idempotent. With `GEMMA_QUANT=Q4_K_M` the script pulls:
+Idempotent. With `GEMMA_VARIANT=tuned` the script pulls:
 
 | File | Size |
 |---|---|
-| Gemma 4 E2B IT Q4_K_M GGUF | 2.9 GB |
+| Trusty-tuned Gemma 4 E2B IT Q4_K_S GGUF | 3.1 GB |
 | Whisper `base.en` + `small.en` | 0.6 GB |
 | Kokoro TTS (model + voices) | 0.1 GB |
 | Moonshine ONNX (`base`) | 0.2 GB |
 | openWakeWord pretrained models | small |
-| **Total** | **about 3.9 GB** |
+| **Total** | **about 4.1 GB** |
 
 Once the downloads finish, Trusty never calls Hugging Face again at runtime (the `HF_HUB_OFFLINE` flags in `.env` enforce that).
 
-> Prefer maximum quality? Set `GEMMA_QUANT=Q6_K` (4.2 GB) or `Q8_0` (4.8 GB) instead. Total download grows by about the same amount.
+> Want to A/B against un-tuned Google Gemma? Set `GEMMA_VARIANT=untuned` and `HF_TOKEN=hf_...` in `.env`, then re-run the download script. The un-tuned repo is gated; accept the licence at [huggingface.co/google/gemma-4-E2B-it](https://huggingface.co/google/gemma-4-E2B-it) and create a [read token](https://huggingface.co/settings/tokens).
 
 ## 9. Docker stack
 
@@ -249,11 +250,11 @@ The last one must be blocked.
 | Music Assistant | `http://<pi-host>.local:8095` |
 | SearXNG | `http://<pi-host>.local:8088` |
 
-## Memory budget on Pi 5 with 8 GB
+## Memory budget on Pi
 
 | Component | Resident RAM |
 |---|---|
-| llama-server with Gemma Q4_K_M | 2.9 GB |
+| llama-server with Trusty-tuned Gemma Q4_K_S | 3.1 GB |
 | Moonshine (or Whisper) | 0.1 to 0.5 GB |
 | Kokoro TTS | 0.2 GB |
 | FastAPI + tools | 0.3 GB |
@@ -267,10 +268,10 @@ If you pick Q6_K instead, add about 1.3 GB. If you are still close to the limit,
 | Symptom | Fix |
 |---|---|
 | Port 8090 already in use | `pkill -f uvicorn`, then re-run `boot.sh`. |
-| First reply takes about 2 minutes | Cold prompt cache. Later replies on Q4_K_M land in 30 to 60 seconds, Q6_K in 50 to 90 seconds. |
+| First reply takes longer than usual | Cold prompt cache. On the tuned Q4_K_S, warm voice turns land in ~17 s for weather/facts and ~20-35 s for short stories. |
 | Pi throttles (temperature above 85 °C) | Add active cooling. Check with `vcgencmd measure_temp`. |
 | USB mic not detected | `arecord -l`, then pin the card in `.env` with `SOUNDDEVICE_INPUT=<index>`. |
 | Whisper transcribes garbage | Wrong input device or low gain. Test with `arecord -d 3 /tmp/test.wav && aplay /tmp/test.wav`. |
 | Paired device missing in HA | Confirm HA is running with `network_mode: host` and the device is on the same VLAN as the Pi. |
 | 500 on every `/chat` | Check `tmux attach -t trusty`. Usually `LLAMA_BASE_URL` is wrong or `llama-server` crashed. |
-| `Gemma download failed` | `HF_TOKEN` is wrong, or you have not accepted the Gemma licence on Hugging Face. |
+| `Gemma download failed` | If using the default tuned model, check internet connectivity. If using un-tuned (`GEMMA_VARIANT=untuned`), confirm `HF_TOKEN` is set and you accepted the Gemma licence on Hugging Face. |
