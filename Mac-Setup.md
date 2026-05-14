@@ -30,7 +30,7 @@ Then double-click **Trusty.app** as normal.
 - Python 3.11 or newer
 - Homebrew packages: `brew install cmake ffmpeg portaudio espeak-ng mpg123`
 - Docker Desktop, started once so `docker compose` works
-- Hugging Face read token with the Gemma licence accepted
+- Hugging Face read token only if you opt into the un-tuned Gemma A/B (`GEMMA_VARIANT=untuned`). The default download uses the public Trusty-tuned model and needs no token.
 
 On Apple Silicon, `llama.cpp` picks up Metal automatically. No extra flags.
 
@@ -69,12 +69,15 @@ git clone --depth=1 https://github.com/ggml-org/whisper.cpp external/whisper.cpp
 cp .env.example .env
 ```
 
-Set at least these values:
+Set at least these values. By default the script pulls the **Trusty-tuned Q4_K_S** Gemma (~3.1 GB, public, no token):
 
 ```env
 TRUSTY_HOME=/Users/<you>/Work/Projects/Trusty
-HF_TOKEN=<your Hugging Face token>
-GEMMA_QUANT=Q6_K
+
+GEMMA_VARIANT=tuned
+GEMMA_QUANT=Q4_K_S
+GEMMA_MODEL_PATH=${TRUSTY_HOME}/models/gemma/trusty-gemma-4-e2b-tuned-q4_k_s.gguf
+
 STT_BACKEND=moonshine
 HA_TOKEN=
 LG_TV_ENTITY_ID=media_player.lg_webos_tv
@@ -88,7 +91,7 @@ Leave `HA_TOKEN` empty. You fill it in after step 6.
 bash scripts/download_models.sh
 ```
 
-Idempotent. Pulls Gemma, Whisper, Kokoro, openWakeWord, and Moonshine.
+Idempotent. Defaults to the **Trusty-tuned Q4_K_S Gemma** (~3.1 GB, public, no token), plus Whisper, Kokoro, openWakeWord, and Moonshine. To A/B against un-tuned Google Gemma, set `GEMMA_VARIANT=untuned` and `HF_TOKEN=hf_...` in `.env` before re-running.
 
 ## 5. Start the Docker stack
 
@@ -198,7 +201,7 @@ Or just Ctrl-C the three terminals and leave Docker running.
 | Symptom | Fix |
 |---|---|
 | `llama-server binary not found` | Step 2 was skipped, or `LLAMA_CPP_DIR` in `.env` points elsewhere. |
-| `Gemma model not found` | Run `bash scripts/download_models.sh`. If it exits with "HF_TOKEN is empty", set it in `.env`. |
+| `Gemma model not found` | Run `bash scripts/download_models.sh`. The "HF_TOKEN is empty" error only applies when `GEMMA_VARIANT=untuned`; the default tuned download needs no token. |
 | Wake word never fires | Check the mic test in step 9. If peak is 0, mic permission is not granted. |
 | Wake word triggers on background noise | Raise the threshold slider in the Admin UI. 0.6 is quieter than 0.5. |
 | Reply is silent but logs show `TRUSTY:` | Wrong output device in System Settings, Sound. Try the speaker test. |
